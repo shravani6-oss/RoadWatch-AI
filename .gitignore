@@ -1,0 +1,29 @@
+data/
+.venv/
+__pycache__/
+.env
+*.zip
+datasets/
+
+# Trained model weights (host separately)
+*.pt
+*.pth
+
+# Python cache
+*.pyc
+__pycache__/
+
+# Local environments and secrets
+.venv/
+venv/
+.env
+
+# Local datasets and generated data
+data/
+datasets/
+*.zip
+*.db
+
+# OS files
+Thumbs.db
+.DS_Store
