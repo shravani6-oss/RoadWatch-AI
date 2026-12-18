@@ -43,7 +43,7 @@ const Tag=({v})=>html`<span className="tag" style=${{background:`var(--${v})`}}>
 const Bar=({label,n,max,color})=>html`<div className="row"><span>${label}</span><div className="track"><div className="fill" style=${{width:100*n/(max||1)+'%',background:`var(--${color})`}}></div></div><b>${n}</b></div>`;
 function ModelStatus(){const[ok,setOk]=useState();useEffect(()=>{get('/health').then(h=>setOk(h.model_present)).catch(()=>{})},[]);
   return ok===false?html`<p className="err">No trained model on the server. Live detection and upload are unavailable.</p>`:ok?html`<p className="mute">Model file is installed.</p>`:null}
-function Overview({rows,stats}){if(stats.total===undefined)return html`<p className="mute">Loading reports…</p>`;
+function Overview({rows,stats}){if(stats.total===undefined)return html`<p className="mute">Loading reportsâ€¦</p>`;
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{name:d.toLocaleDateString(undefined,{weekday:'short'}),n:rows.filter(r=>new Date(r.ts*1000).toDateString()===d.toDateString()).length}});
   const top=Math.max(1,...days.map(d=>d.n));
   return html`<div><${ModelStatus}/><div className="hero"><div><div className="num">${stats.total}</div>road damage reports</div><div><div className="num s">${stats.pothole}</div>potholes</div><div><div className="num s">${stats.crack}</div>cracks</div></div>
@@ -62,7 +62,7 @@ function Reports({rows}){const[q,setQ]=useState(''),[c,setC]=useState(''),[s,set
   <${Gallery} rows=${rows.filter(r=>(!c||r.cls===c)&&(!s||r.severity===s)&&[r.id,r.cls,r.severity,r.lat,r.lon,when(r.ts)].join(' ').toLowerCase().includes(q.toLowerCase()))}/></div>`}
 
 function MapView({rows}){const m=useRef(),layer=useRef(),fit=useRef(false);
-  useEffect(()=>{const map=L.map('map').setView([21.1458,79.0882],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors'}).addTo(map);
+  useEffect(()=>{const map=L.map('map').setView([21.1458,79.0882],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'Â© OpenStreetMap contributors'}).addTo(map);
     layer.current=L.layerGroup().addTo(map);m.current=map;return()=>map.remove()},[]);
   useEffect(()=>{layer.current.clearLayers();rows.forEach(r=>L.circleMarker([r.lat,r.lon],{radius:{Minor:6,Moderate:9,Severe:13}[r.severity],color:r.cls==='pothole'?'#d9480f':'#6741d9',fillOpacity:.7})
     .bindPopup(`<img width="220" src="/images/${r.image}"><br><b>${r.cls}, ${r.severity}</b><br>Confidence ${(r.conf*100).toFixed(0)}%<br>${when(r.ts)}<br>${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`).addTo(layer.current));
@@ -76,7 +76,7 @@ function Live(){const v=useRef(),c=useRef(),gps=useRef(null);
       stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:1280}},audio:false});
       if(!alive)return stream.getTracks().forEach(t=>t.stop());
       v.current.srcObject=stream;await v.current.play();
-      if(navigator.geolocation)watch=navigator.geolocation.watchPosition(p=>{gps.current={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy,t:Date.now()};setLoc(`±${p.coords.accuracy.toFixed(0)} m`)},
+      if(navigator.geolocation)watch=navigator.geolocation.watchPosition(p=>{gps.current={lat:p.coords.latitude,lon:p.coords.longitude,accuracy:p.coords.accuracy,t:Date.now()};setLoc(`Â±${p.coords.accuracy.toFixed(0)} m`)},
         e=>{gps.current=null;setLoc(e.code===1?'permission denied, reports are off':'unavailable, reports are off')},{enableHighAccuracy:true,maximumAge:1000});
       else setLoc('not supported, reports are off');
       const shot=document.createElement('canvas');
@@ -98,19 +98,19 @@ function Live(){const v=useRef(),c=useRef(),gps=useRef(null);
     <video ref=${v} playsInline muted></video><canvas ref=${c} style=${{display:on?'block':'none'}}></canvas></div></div>`}
 
 function Upload(){const[res,setRes]=useState(),[msg,setMsg]=useState('');
-  const run=async f=>{if(!f)return;setRes();setMsg('Running the model…');try{setRes(await predict(f,{annotate:'1'}));setMsg('')}catch(x){setMsg(x.message)}};
+  const run=async f=>{if(!f)return;setRes();setMsg('Running the model...');try{setRes(await predict(f,{annotate:'1'}));setMsg('')}catch(x){setMsg(x.message)}};
   const src=res&&'data:image/jpeg;base64,'+res.image;
   return html`<div><label className="drop" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{e.preventDefault();run(e.dataTransfer.files[0])}}><h2>Drop a road photo here</h2><span className="mute">or choose a file, up to 10 MB</span><input type="file" accept="image/*" onChange=${e=>run(e.target.files[0])}/></label>
   <p role="status">${msg}</p>${res&&html`<div className="two"><div><img src=${src} alt="Detected damage"/><p><a download="annotated.jpg" href=${src}>Download annotated image</a></p></div>
   <div className="card"><h2>${res.detections.length} detections</h2>${res.detections.map((d,i)=>html`<p key=${i}><${Tag} v=${d.class}/><${Tag} v=${d.severity}/> ${(d.confidence*100).toFixed(0)}% confidence</p>`)}</div></div>`}</div>`}
 
 function Model(){const[m,setM]=useState();useEffect(()=>{get('/model-info').then(setM).catch(()=>setM(null))},[]);
-  if(m===undefined)return html`<p className="mute">Loading results…</p>`;
+  if(m===undefined)return html`<p className="mute">Loading resultsâ€¦</p>`;
   if(!m)return html`<div className="card">No evaluation files yet. Run the training notebook and copy its output into the model folder.</div>`;
   const pc=x=>(100*x).toFixed(1)+'%';
-  return html`<div><div className="card scroll"><h2>${m.architecture}</h2><p className="mute">${m.epochs} epochs at ${m.imgsz}px. ${m.gpu_inference_fps.toFixed(0)} FPS on the training GPU. Images: ${Object.entries(m.images).map(([k,v])=>v+' '+k).join(', ')}.</p>
-  <table><thead><tr><th>Test set, masks</th><th>mAP@50</th><th>mAP@50-95</th><th>Precision</th><th>Recall</th></tr></thead><tbody>${[...Object.entries(m.per_class),['All classes',{mAP50:m.test_mask_mAP50,'mAP50-95':m.test_mask_mAP50_95}]].map(([k,v])=>html`<tr key=${k}><td>${k}</td><td>${pc(v.mAP50)}</td><td>${pc(v['mAP50-95'])}</td><td>${v.precision===undefined?'':pc(v.precision)}</td><td>${v.recall===undefined?'':pc(v.recall)}</td></tr>`)}</tbody></table><p><a href="/model-files/best.pt" download>Download model weights</a></p></div>
-  <div className="two">${[['results.png','Training curves'],['confusion_matrix.png','Confusion matrix, validation set'],['val_predictions.jpg','Predictions on test images']].map(([f,t])=>html`<figure className="card" style=${{margin:0}} key=${f}><h2>${t}</h2><img src=${'/model-files/'+f} alt=${t}/></figure>`)}</div></div>`}
+  return html`<div><div className="card scroll"><h2>${m.architecture}</h2><p className="mute">${m.epochs} recorded epochs (planned ${m.planned_epochs}) at ${m.imgsz}px. Training device: ${m.training_device}. ${m.gpu_inference_fps == null ? "Inference FPS not measured" : m.gpu_inference_fps.toFixed(1) + " FPS"}. Images: ${Object.entries(m.images).map(([k,v])=>v+' '+k).join(', ')}.</p>
+  <table><thead><tr><th>Test set, masks</th><th>mAP@50</th><th>mAP@50-95</th><th>Precision</th><th>Recall</th></tr></thead><tbody>${[...Object.entries(m.per_class),['All classes',{precision:m.overall_precision,recall:m.overall_recall,mAP50:m.test_mask_mAP50,'mAP50-95':m.test_mask_mAP50_95}]].map(([k,v])=>html`<tr key=${k}><td>${k}</td><td>${pc(v.mAP50)}</td><td>${pc(v['mAP50-95'])}</td><td>${v.precision===undefined?'':pc(v.precision)}</td><td>${v.recall===undefined?'':pc(v.recall)}</td></tr>`)}</tbody></table><p><a href="/model-files/best.pt" download>Download model weights</a></p></div>
+  <div className="two">${[['results.svg','Training curves'],['confusion_matrix.svg','Confusion matrix from test evaluation'],['val_predictions.jpg','Predictions on test images']].map(([f,t])=>html`<figure className="card" style=${{margin:0}} key=${f}><h2>${t}</h2><img src=${'/model-files/'+f} alt=${t}/></figure>`)}</div></div>`}
 
 const tabs={Overview,'Live detection':Live,'Live map':MapView,'Upload':Upload,Reports,'Model':Model};
 function App(){const[tab,setTab]=useState('Overview'),[rows,setRows]=useState([]),[stats,setStats]=useState({}),[err,setErr]=useState('');

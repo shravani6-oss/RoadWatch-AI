@@ -152,10 +152,10 @@ def health(): return jsonify(status="ok", model_present=MODEL.exists())
 @app.get("/model-info")
 def info():
     p = ROOT / "model/metrics.json"
-    return jsonify(json.loads(p.read_text()) if p.exists() else None)
+    return jsonify(json.loads(p.read_text(encoding="utf-8-sig")) if p.exists() else None)
 
 @app.get("/model-files/<name>")
-def mfile(name): return send_from_directory(ROOT / "model", name) if name == "best.pt" or name.endswith((".png", ".jpg", ".csv", ".md")) else ("", 404)
+def mfile(name): return send_from_directory(ROOT / "model", name) if name == "best.pt" or name.endswith((".png", ".jpg", ".csv", ".md", ".svg")) else ("", 404)
 
 @app.get("/images/<name>")
 def image(name): return send_from_directory(IMG, name)
