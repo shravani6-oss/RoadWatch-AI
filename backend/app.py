@@ -19,6 +19,30 @@ DUP_CAP = env("DUP_MAX_METERS", 20)
 NAMES = ["pothole", "crack"]
 
 app = Flask(__name__, static_folder=None)
+
+# Allow the separately hosted Vercel frontend to call this API.
+CORS_ALLOWED_ORIGINS = {
+    value.strip().rstrip("/")
+    for value in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if value.strip()
+}
+
+@app.after_request
+def add_cors_headers(response):
+    origin = request.headers.get("Origin", "")
+    is_vercel = (
+        origin.startswith("https://")
+        and origin.endswith(".vercel.app")
+    )
+
+    if origin in CORS_ALLOWED_ORIGINS or is_vercel:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Vary"] = "Origin"
+        response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+        response.headers["Access-Control-Allow-Headers"] = "Content-Type"
+
+    return response
+
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 lock, infer_lock, model = threading.Lock(), threading.Lock(), None
 

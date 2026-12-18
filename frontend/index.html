@@ -34,10 +34,16 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px s
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const html=htm.bind(React.createElement),{useState,useEffect,useRef}=React;
-const get=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.statusText);return r.json()});
+const API_BASE = ["localhost","127.0.0.1"].includes(window.location.hostname)
+  ? ""
+  : "https://documentary-generous-brass-unavailable.trycloudflare.com";
+const apiUrl = path => /^https?:\/\//i.test(path)
+  ? path : API_BASE + (path.startsWith("/") ? path : "/" + path);
+
+const get=u=>fetch(apiUrl(u)).then(r=>{if(!r.ok)throw Error(r.statusText);return r.json()});
 const when=t=>new Date(t*1000).toLocaleString();
 async function predict(blob,extra){const f=new FormData();f.append('image',blob,'f.jpg');for(const k in extra)f.append(k,extra[k]);
-  const r=await fetch('/predict',{method:'POST',body:f,signal:AbortSignal.timeout(20000)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+  const r=await fetch(apiUrl('/predict'),{method:'POST',body:f,signal:AbortSignal.timeout(20000)}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
 
 const Tag=({v})=>html`<span className="tag" style=${{background:`var(--${v})`}}>${v}</span>`;
 const Bar=({label,n,max,color})=>html`<div className="row"><span>${label}</span><div className="track"><div className="fill" style=${{width:100*n/(max||1)+'%',background:`var(--${color})`}}></div></div><b>${n}</b></div>`;
@@ -52,7 +58,7 @@ function Overview({rows,stats}){if(stats.total===undefined)return html`<p classN
   <h2>Recent detections</h2><${Gallery} rows=${rows.slice(0,4)}/></div>`}
 
 function Gallery({rows}){return rows.length?html`<div className="gallery">${rows.map(r=>html`<article className="card shot" key=${r.id}>
-  <a href=${'/images/'+r.image} target="_blank"><img loading="lazy" src=${'/images/'+r.image} alt=${r.cls+' report '+r.id}/></a>
+  <a href=${apiUrl('/images/'+r.image)} target="_blank"><img loading="lazy" src=${apiUrl('/images/'+r.image)} alt=${r.cls+' report '+r.id}/></a>
   <div><${Tag} v=${r.cls}/><${Tag} v=${r.severity}/> ${(r.conf*100).toFixed(0)}%<br/>${when(r.ts)}<br/><span className="mute">${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}</span></div></article>`)}</div>`
   :html`<div className="card mute">No reports here. Start live detection, or clear your filters.</div>`}
 
@@ -65,7 +71,7 @@ function MapView({rows}){const m=useRef(),layer=useRef(),fit=useRef(false);
   useEffect(()=>{const map=L.map('map').setView([21.1458,79.0882],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'Â© OpenStreetMap contributors'}).addTo(map);
     layer.current=L.layerGroup().addTo(map);m.current=map;return()=>map.remove()},[]);
   useEffect(()=>{layer.current.clearLayers();rows.forEach(r=>L.circleMarker([r.lat,r.lon],{radius:{Minor:6,Moderate:9,Severe:13}[r.severity],color:r.cls==='pothole'?'#d9480f':'#6741d9',fillOpacity:.7})
-    .bindPopup(`<img width="220" src="/images/${r.image}"><br><b>${r.cls}, ${r.severity}</b><br>Confidence ${(r.conf*100).toFixed(0)}%<br>${when(r.ts)}<br>${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`).addTo(layer.current));
+    .bindPopup(`<img width="220" src="${apiUrl("/images/"+r.image)}"><br><b>${r.cls}, ${r.severity}</b><br>Confidence ${(r.conf*100).toFixed(0)}%<br>${when(r.ts)}<br>${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`).addTo(layer.current));
     if(rows.length&&!fit.current){m.current.fitBounds(rows.map(r=>[r.lat,r.lon]),{maxZoom:17});fit.current=true}},[rows]);
   return html`<div><p>Orange: pothole. Purple: crack. Larger pins are more severe.</p><div id="map"></div></div>`}
 
@@ -109,8 +115,8 @@ function Model(){const[m,setM]=useState();useEffect(()=>{get('/model-info').then
   if(!m)return html`<div className="card">No evaluation files yet. Run the training notebook and copy its output into the model folder.</div>`;
   const pc=x=>(100*x).toFixed(1)+'%';
   return html`<div><div className="card scroll"><h2>${m.architecture}</h2><p className="mute">${m.epochs} recorded epochs (planned ${m.planned_epochs}) at ${m.imgsz}px. Training device: ${m.training_device}. ${m.gpu_inference_fps == null ? "Inference FPS not measured" : m.gpu_inference_fps.toFixed(1) + " FPS"}. Images: ${Object.entries(m.images).map(([k,v])=>v+' '+k).join(', ')}.</p>
-  <table><thead><tr><th>Test set, masks</th><th>mAP@50</th><th>mAP@50-95</th><th>Precision</th><th>Recall</th></tr></thead><tbody>${[...Object.entries(m.per_class),['All classes',{precision:m.overall_precision,recall:m.overall_recall,mAP50:m.test_mask_mAP50,'mAP50-95':m.test_mask_mAP50_95}]].map(([k,v])=>html`<tr key=${k}><td>${k}</td><td>${pc(v.mAP50)}</td><td>${pc(v['mAP50-95'])}</td><td>${v.precision===undefined?'':pc(v.precision)}</td><td>${v.recall===undefined?'':pc(v.recall)}</td></tr>`)}</tbody></table><p><a href="/model-files/best.pt" download>Download model weights</a></p></div>
-  <div className="two">${[['results.svg','Training curves'],['confusion_matrix.svg','Validation confusion matrix'],['test_confusion_matrix.svg','Test confusion matrix'],['val_predictions.jpg','Validation predictions'],['test_predictions.jpg','Test predictions']].map(([f,t])=>html`<figure className="card" style=${{margin:0}} key=${f}><h2>${t}</h2><img src=${'/model-files/'+f} alt=${t}/></figure>`)}</div></div>`}
+  <table><thead><tr><th>Test set, masks</th><th>mAP@50</th><th>mAP@50-95</th><th>Precision</th><th>Recall</th></tr></thead><tbody>${[...Object.entries(m.per_class),['All classes',{precision:m.overall_precision,recall:m.overall_recall,mAP50:m.test_mask_mAP50,'mAP50-95':m.test_mask_mAP50_95}]].map(([k,v])=>html`<tr key=${k}><td>${k}</td><td>${pc(v.mAP50)}</td><td>${pc(v['mAP50-95'])}</td><td>${v.precision===undefined?'':pc(v.precision)}</td><td>${v.recall===undefined?'':pc(v.recall)}</td></tr>`)}</tbody></table><p><a href=${apiUrl('/model-files/best.pt')} download>Download model weights</a></p></div>
+  <div className="two">${[['results.svg','Training curves'],['confusion_matrix.svg','Validation confusion matrix'],['test_confusion_matrix.svg','Test confusion matrix'],['val_predictions.jpg','Validation predictions'],['test_predictions.jpg','Test predictions']].map(([f,t])=>html`<figure className="card" style=${{margin:0}} key=${f}><h2>${t}</h2><img src=${apiUrl('/model-files/'+f)} alt=${t}/></figure>`)}</div></div>`}
 
 const tabs={Overview,'Live detection':Live,'Live map':MapView,'Upload':Upload,Reports,'Model':Model};
 function App(){const[tab,setTab]=useState('Overview'),[rows,setRows]=useState([]),[stats,setStats]=useState({}),[err,setErr]=useState('');
