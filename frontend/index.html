@@ -115,7 +115,7 @@ function Model(){const[m,setM]=useState();useEffect(()=>{get('/model-info').then
 const tabs={Overview,'Live detection':Live,'Live map':MapView,'Upload':Upload,Reports,'Model':Model};
 function App(){const[tab,setTab]=useState('Overview'),[rows,setRows]=useState([]),[stats,setStats]=useState({}),[err,setErr]=useState('');
   useEffect(()=>{const load=()=>Promise.all([get('/reports'),get('/stats')]).then(([r,s])=>{setRows(r);setStats(s);setErr('')}).catch(()=>setErr('Cannot reach the server.'));
-    load();const es=new EventSource('/events');es.onmessage=load;return()=>es.close()},[]);
+    load();const timer=setInterval(load,2000);return()=>clearInterval(timer)},[]);
   const View=tabs[tab];
   return html`<div><nav><div className="brand">BERAM RoadWatch</div>${Object.keys(tabs).map(t=>html`<button key=${t} className=${t===tab?'on':''} aria-current=${t===tab?'page':undefined} onClick=${()=>setTab(t)}>${t}</button>`)}</nav>
   <main><header><h1>${tab}</h1><span><i className=${err?'dot off':'dot'}></i>${err?'Offline':'Connected'}</span></header><p className="err">${err}</p><${View} rows=${rows} stats=${stats}/></main></div>`}
