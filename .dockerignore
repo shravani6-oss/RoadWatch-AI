@@ -2,3 +2,5 @@ data
 .venv
 .git
 __pycache__
+
+model/best.pt

@@ -1,12 +1,16 @@
 import base64, json, math, os, sqlite3, threading, time, uuid
 from pathlib import Path
 import cv2, numpy as np
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_file, send_from_directory
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.getenv("DATA_DIR", ROOT / "data")); IMG = DATA / "images"
 IMG.mkdir(parents=True, exist_ok=True)
 MODEL = Path(os.getenv("MODEL_PATH", ROOT / "model/best.pt"))
+HF_MODEL_REPO = os.getenv(
+    "HF_MODEL_REPO", "ShravaniK123/roadwatch-yolov8s-seg"
+).strip()
+HF_MODEL_FILENAME = os.getenv("HF_MODEL_FILENAME", "best.pt")
 env = lambda k, d: float(os.getenv(k, d))
 CONF, IMGSZ = env("CONF", .35), int(env("IMGSZ", 416))
 MODERATE, SEVERE = env("MODERATE_AREA", .02), env("SEVERE_AREA", .08)
@@ -25,13 +29,31 @@ def db():
 with db() as c:
     c.execute("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, cls TEXT, conf REAL, severity TEXT, lat REAL, lon REAL, accuracy REAL, ts REAL, image TEXT)")
 
+def resolve_model_path():
+    if MODEL.is_file():
+        return MODEL
+
+    if not HF_MODEL_REPO:
+        raise FileNotFoundError("No local model or Hugging Face repository configured.")
+
+    try:
+        from huggingface_hub import hf_hub_download
+        downloaded = hf_hub_download(
+            repo_id=HF_MODEL_REPO,
+            filename=HF_MODEL_FILENAME
+        )
+        return Path(downloaded)
+    except Exception as e:
+        raise FileNotFoundError(
+            f"Could not download model from {HF_MODEL_REPO}: {e}"
+        ) from e
+
+
 def get_model():
     global model
     if model is None:
-        if not MODEL.exists():
-            raise FileNotFoundError("model/best.pt is missing. Train it first.")
         from ultralytics import YOLO
-        model = YOLO(str(MODEL))
+        model = YOLO(str(resolve_model_path()))
     return model
 
 def severity(ratio):
@@ -147,7 +169,17 @@ def events():
     return Response(gen(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 @app.get("/health")
-def health(): return jsonify(status="ok", model_present=MODEL.exists())
+def health():
+    try:
+        path = resolve_model_path()
+        return jsonify(
+            status="ok",
+            model_present=path.is_file(),
+            model_source="local" if MODEL.is_file() else HF_MODEL_REPO
+        )
+    except Exception as e:
+        app.logger.warning("Model health check failed: %s", e)
+        return jsonify(status="ok", model_present=False)
 
 @app.get("/model-info")
 def info():
@@ -155,7 +187,22 @@ def info():
     return jsonify(json.loads(p.read_text(encoding="utf-8-sig")) if p.exists() else None)
 
 @app.get("/model-files/<name>")
-def mfile(name): return send_from_directory(ROOT / "model", name) if name == "best.pt" or name.endswith((".png", ".jpg", ".csv", ".md", ".svg")) else ("", 404)
+def mfile(name):
+    if name == "best.pt":
+        try:
+            return send_file(
+                resolve_model_path(),
+                as_attachment=True,
+                download_name="best.pt"
+            )
+        except Exception:
+            app.logger.exception("Could not serve model weights")
+            return jsonify(error="Model weights are unavailable."), 503
+
+    if name.endswith((".png", ".jpg", ".csv", ".md", ".svg")):
+        return send_from_directory(ROOT / "model", name)
+
+    return "", 404
 
 @app.get("/images/<name>")
 def image(name): return send_from_directory(IMG, name)
