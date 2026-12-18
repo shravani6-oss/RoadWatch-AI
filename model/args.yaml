@@ -1,7 +1,7 @@
 task: segment
 mode: train
-model: yolov8s-seg.pt
-data: /content/roadwatch/final_dataset/data.yaml
+model: /content/drive/MyDrive/Roadwatch/runs/roadwatch_yolov8s_seg/weights/last.pt
+data: /content/drive/MyDrive/Roadwatch/processed/final_dataset/data.yaml
 epochs: 50
 time: null
 patience: 50
@@ -17,7 +17,7 @@ name: roadwatch_yolov8s_seg
 exist_ok: true
 pretrained: true
 cls_remap: true
-optimizer: auto
+optimizer: AdamW
 verbose: true
 seed: 42
 deterministic: true
@@ -25,7 +25,7 @@ single_cls: false
 rect: false
 cos_lr: false
 close_mosaic: 10
-resume: false
+resume: /content/drive/MyDrive/Roadwatch/runs/roadwatch_yolov8s_seg/weights/last.pt
 amp: true
 fraction: 1.0
 profile: false
@@ -41,7 +41,7 @@ split: val
 save_json: false
 conf: null
 iou: null
-max_det: null
+max_det: 300
 quantize: null
 dnn: false
 plots: true
@@ -72,13 +72,13 @@ dynamic: false
 simplify: true
 opset: null
 workspace: null
-lr0: 0.01
+lr0: 0.001667
 lrf: 0.01
 momentum: 0.937
 weight_decay: 0.0005
 warmup_epochs: 3.0
 warmup_momentum: 0.8
-warmup_bias_lr: 0.1
+warmup_bias_lr: 0.0
 distill_model: null
 dis: 6.0
 box: 7.5

@@ -1,34 +1,43 @@
-﻿{
+{
   "architecture": "YOLOv8s-seg",
-  "epochs": 43,
+  "epochs": 50,
   "planned_epochs": 50,
   "imgsz": 640,
-  "gpu_inference_fps": null,
+  "batch": 8,
   "training_device": "Google Colab NVIDIA Tesla T4",
+  "evaluation_split": "test",
   "images": {
     "train": 1522,
     "validation": 436,
     "test": 218
   },
+  "test_instances": 620,
   "per_class": {
     "pothole": {
-      "precision": 0.907,
-      "recall": 0.963,
-      "mAP50": 0.977,
-      "mAP50-95": 0.736
+      "images": 203,
+      "instances": 488,
+      "box_mAP50": 0.985,
+      "box_mAP50_95": 0.824,
+      "precision": 0.925,
+      "recall": 0.98,
+      "mAP50": 0.985,
+      "mAP50-95": 0.767
     },
     "crack": {
-      "precision": 0.241,
-      "recall": 0.0227,
-      "mAP50": 0.0173,
-      "mAP50-95": 0.00381
+      "images": 15,
+      "instances": 132,
+      "box_mAP50": 0.029,
+      "box_mAP50_95": 0.0114,
+      "precision": 0.183,
+      "recall": 0.0303,
+      "mAP50": 0.0167,
+      "mAP50-95": 0.00404
     }
   },
-  "test_mask_mAP50": 0.497193,
-  "test_mask_mAP50_95": 0.370155,
-  "overall_precision": 0.574219,
-  "overall_recall": 0.492941,
-  "evaluation_split": "test",
-  "test_images": 218,
-  "test_instances": 620
+  "overall_precision": 0.554,
+  "overall_recall": 0.505,
+  "test_mask_mAP50": 0.501,
+  "test_mask_mAP50_95": 0.386,
+  "gpu_inference_ms": 13.7,
+  "gpu_inference_fps": null
 }

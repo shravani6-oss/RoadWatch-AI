@@ -1,18 +1,4 @@
-\---
-
-title: BERAM RoadWatch
-
-sdk: docker
-
-app\_port: 7860
-
-\---
-
-
-
-\# BERAM RoadWatch
-
-
+# RoadWatch AI
 
 A road-damage detection and segmentation system for identifying potholes and cracks using a trained YOLOv8 segmentation model.
 
@@ -22,11 +8,11 @@ The application includes a Flask backend, image-upload inference, live camera de
 
 
 
-\*\*Project status:\*\* Local image-upload inference and laptop-camera detection have been tested. Phone-based real-road testing and public deployment are pending.
+**Project status:** YOLOv8s-seg completed 50 training epochs and final test evaluation. Image-upload inference, laptop-camera detection and a temporary public HTTPS demo through Cloudflare have been tested. The application runs on the project laptop while the tunnel is active. The 500-metre outdoor road test, end-to-end phone-camera FPS measurement and demo video remain pending.
 
 
 
-\## 1. Technology
+## 1. Technology
 
 
 
@@ -46,7 +32,7 @@ The application includes a Flask backend, image-upload inference, live camera de
 
 
 
-\## 2. Datasets
+## 2. Datasets
 
 
 
@@ -96,61 +82,82 @@ The combined dataset underwent an exact-duplicate scan. No exact duplicate group
 
 
 
-\## 3. Model training
+## 3. Model training
 
+- Architecture: YOLOv8s-seg instance segmentation
+- Classes: pothole and crack
+- Initialization: COCO-pretrained YOLOv8s-seg weights
+- Training platform: Google Colab with NVIDIA Tesla T4
+- Completed epochs: 50/50
+- Image size: 640 x 640
+- Batch size: 8
+- Random seed: 42
+- Optimizer: Ultralytics Auto selection
+- Final checkpoint: `best.pt`
 
+The original run completed 43 epochs before the Colab GPU session was interrupted. Training was resumed from `last.pt`, preserving the saved optimizer and EMA state, and the remaining seven epochs were completed. The final training run therefore reached the planned 50 epochs.
 
-\- Architecture: YOLOv8s-seg
+### Training augmentation
 
-\- Initialization: COCO-pretrained segmentation weights
+The saved `args.yaml` records the following settings:
 
-\- Training platform: Google Colab with NVIDIA Tesla T4
+- Horizontal flip probability: 0.5
+- Vertical flip: disabled
+- Mosaic: 1.0, closed for the final 10 epochs
+- Scale: 0.5
+- Translation: 0.1
+- HSV hue: 0.015
+- HSV saturation: 0.7
+- HSV value: 0.4
+- RandAugment: enabled
+- Random erasing: 0.4
+- Motion blur: not configured
+- Separate contrast augmentation: not confirmed
 
-\- Planned epochs: 50
+HSV value augmentation provides brightness variation. Motion blur was not applied in the recorded configuration and remains a possible future improvement.
 
-\- Recorded training progress: 43 epochs
+### Dataset split
 
-\- Checkpoint: `best.pt`
+| Split | Images |
+|---|---:|
+| Training | 1,522 |
+| Validation | 436 |
+| Test | 218 |
+| Total | 2,176 |
 
-\- Image size: 640
+## 4. Final evaluation results
 
-\- Random seed: 42
+The final model was evaluated on the held-out test split after completing all 50 training epochs.
 
+**Test set:** 218 images and 620 instances.
 
+### Mask segmentation metrics
 
-Training stopped before the planned 50 epochs because of a Google Colab GPU usage limit. The saved best checkpoint was used for final test evaluation.
+| Class | Images | Instances | Precision | Recall | Mask mAP@50 | Mask mAP@50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Pothole | 203 | 488 | 92.50% | 98.00% | 98.50% | 76.70% |
+| Crack | 15 | 132 | 18.30% | 3.03% | 1.67% | 0.404% |
+| Overall | 218 | 620 | 55.40% | 50.50% | 50.10% | 38.60% |
 
+### Validation results
 
+The validation set contained 436 images and 1,376 instances. Overall mask mAP@50 was 49.50%, and mask mAP@50-95 was 38.10%.
 
-The exact augmentation configuration should be documented from the saved training configuration (`args.yaml`). Do not assume that motion-blur augmentation was applied unless it is verified.
+### Result interpretation
 
+The final overall test mask mAP@50 is 50.10%, just above the assignment target of 50%.
 
+Pothole segmentation performed strongly, reaching 98.50% mask mAP@50. Crack segmentation remained weak at 1.67%. The crack class had substantially fewer images than the pothole class, and its thin and irregular patterns present an additional segmentation challenge. These results indicate that more representative crack data and further model improvements are needed.
 
-\## 4. Test results
+### Inference performance
 
+- Evaluation GPU: NVIDIA Tesla T4.
+- Ultralytics-reported model inference time: 13.7 ms per image.
+- This corresponds to approximately 73 FPS for the measured model-inference stage only.
+- This is not the end-to-end live camera FPS of the deployed application.
+- Actual phone-camera pipeline FPS remains to be measured.
 
-
-Results below are from evaluation on the held-out test set.
-
-
-
-| Class | Mask mAP@50 | Mask mAP@50–95 |
-
-|---|---:|---:|
-
-| Pothole | 97.70% | 73.60% |
-
-| Crack | 1.73% | 0.38% |
-
-| Overall | 49.72% | 37.02% |
-
-
-
-The model performs strongly on potholes but poorly on cracks. The severe class imbalance and limited number of crack test images are important limitations. The crack results must not be represented as successful crack detection performance.
-
-
-
-\## 5. Application functionality
+## 5. Application functionality
 
 
 
@@ -192,7 +199,7 @@ Duplicate suppression compares the class, distance and time of previously saved 
 
 
 
-\## 6. Run locally on Windows
+## 6. Run locally on Windows
 
 
 
@@ -246,7 +253,7 @@ For phone camera and GPS use, a secure HTTPS connection is required.
 
 
 
-\## 7. Model weights
+## 7. Model weights
 
 
 
@@ -254,11 +261,11 @@ The trained `best.pt` file is approximately 113 MB and is excluded from ordinary
 
 
 
-It must be supplied separately through a suitable model-hosting or download service before deployment. The deployed backend must have the file at `model/best.pt`, or the appropriate `MODEL\_PATH` environment variable must be configured.
+It must be supplied separately through a suitable model-hosting or download service before deployment. The deployed backend must have the file at `model/best.pt`, or the appropriate `MODEL_PATH` environment variable must be configured.
 
 
 
-\## 8. Road test
+## 8. Road test
 
 
 
@@ -280,7 +287,7 @@ Road testing must be conducted safely on a footpath or roadside. Never operate t
 
 
 
-\## 9. Deployment
+## 9. Deployment
 
 
 
@@ -292,7 +299,7 @@ The Docker configuration uses Gunicorn and listens on port 7860. Before deployme
 
 
 
-\## 10. Demo video
+## 10. Demo video
 
 
 
@@ -315,4 +322,3 @@ A 3–5 minute demonstration is required, showing:
 
 
 The real-road demonstration is pending.
-
