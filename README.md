@@ -255,15 +255,14 @@ For phone camera and GPS use, a secure HTTPS connection is required.
 
 ## 7. Model weights
 
+The final YOLOv8s-seg model was trained for 50 epochs.
 
+- Model file: `best.pt`
+- Size: approximately 23.8 MB (as displayed by Hugging Face).
+- Model repository: https://huggingface.co/ShravaniK123/roadwatch-yolov8s-seg
+- Direct download: https://huggingface.co/ShravaniK123/roadwatch-yolov8s-seg/resolve/main/best.pt
 
-The trained `best.pt` file is approximately 113 MB and is excluded from ordinary Git commits.
-
-
-
-It must be supplied separately through a suitable model-hosting or download service before deployment. The deployed backend must have the file at `model/best.pt`, or the appropriate `MODEL_PATH` environment variable must be configured.
-
-
+The trained weights are hosted on Hugging Face rather than committed as a binary file in GitHub.
 
 ## 8. Road test
 
@@ -289,39 +288,29 @@ Road testing must be conducted safely on a footpath or roadside. Never operate t
 
 ## 9. Deployment
 
+The project uses a hybrid public demonstration deployment:
 
+- Frontend: Vercel.
+- Backend: Flask running on the project laptop.
+- Public backend access: Cloudflare Quick Tunnel.
+- ML inference: YOLOv8s-seg running through the Flask backend.
+- Model weights: Hugging Face.
+- Database: SQLite on the project laptop.
+- Source code: GitHub.
 
-Public deployment is pending.
+Live frontend: https://roadwatch-ai-frontend.vercel.app
 
+Backend health endpoint: https://inspector-cube-wife-all.trycloudflare.com/health
 
-
-The Docker configuration uses Gunicorn and listens on port 7860. Before deployment, the trained model weights must be made available to the container.
-
-
+The Flask server, laptop and Cloudflare tunnel must remain active for live inference and reporting. Cloudflare Quick Tunnel URLs are temporary and may change when restarted. This is a hybrid demonstration deployment, not independent permanent cloud hosting.
 
 ## 10. Demo video
 
+The project demonstration video has been recorded and uploaded to Google Drive.
 
+It demonstrates the RoadWatch AI dashboard and mobile camera workflow.
 
-A 3–5 minute demonstration is required, showing:
-
-
-
-\- Live phone camera detection.
-
-\- Pothole and crack segmentation masks.
-
-\- GPS reporting.
-
-\- Map dashboard updates.
-
-\- Image-upload inference.
-
-\- Model evaluation results.
-
-
-
-The real-road demonstration is pending.
+The required 500-metre real-road test and its measured results must be documented separately if not included in the recording.
 
 ## Project Demonstration Video
 
