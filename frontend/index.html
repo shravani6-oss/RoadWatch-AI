@@ -36,7 +36,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px s
 const html=htm.bind(React.createElement),{useState,useEffect,useRef}=React;
 const API_BASE = ["localhost","127.0.0.1"].includes(window.location.hostname)
   ? ""
-  : "https://inspector-cube-wife-all.trycloudflare.com";
+  : "https://roadwatch-backend-v9pw.onrender.com";
 const apiUrl = path => /^https?:\/\//i.test(path)
   ? path : API_BASE + (path.startsWith("/") ? path : "/" + path);
 
